@@ -38,6 +38,8 @@ export default {
         databaseSettings: "Database settings",
         importProcessing: "Import processing",
         importProcessingAndSecurity: "Import processing & security",
+        sourceAndDestination: "Source & destination",
+        csvOptions: "CSV options",
     },
     includeRequired: "Note: At least one 'include' option must be checked.",
     toggleAll_select: "Select all",
@@ -148,6 +150,58 @@ export default {
             fileRequired: "Select a file to import",
             snapshotFile:
                 "The selected file is a RavenDB Snapshot file and cannot be imported. Use the 'Restore' option (under Create New Database) in order to restore data from a RavenDB Snapshot file.",
+        },
+    },
+    csv: {
+        title: "Import documents from a CSV file into a collection",
+        shardedNotAvailable:
+            "Import documents from a CSV file into a collection is not available for <icon></icon> sharded databases",
+        importButton: "Import collection",
+        sourceAndDestinationTitle: "Define source and destination",
+        selectFile: "Select file",
+        detectedOptions: "CSV options were detected from the file. You can change them below.",
+        goToCollection: "Go to {{collection}}",
+        goToDocuments: "Go to documents",
+        uploadFailed: "Failed to upload data",
+        importSucceeded: "CSV file was imported successfully.",
+        fileInfo: {
+            headersRequired: "CSV file must contain headers.",
+            columnsAsProperties: "Each column will be treated as a property.",
+        },
+        collection: "Import to Collection",
+        collectionPlaceholder: "e.g. Orders",
+        collectionInfo: {
+            fromColumn:
+                "The Collection name will be derived from the CSV file column <strong>@metadata.@collection</strong> - if it exists.",
+            fromInput: "Else, you can enter a collection name here.",
+            fromFileName: "If not specified, then the collection name will be derived from the CSV file name.",
+        },
+        fieldsDelimiter: "Fields delimiter",
+        delimiters: {
+            comma: "Comma",
+            semicolon: "Semicolon",
+            tab: "Tab",
+            space: "Space",
+        },
+        textQualifier: "Text Qualifier",
+        quotes: {
+            double: "Double quote",
+            single: "Single quote",
+        },
+        whitespace: "Whitespace",
+        trimOptions: {
+            None: "No trimming",
+            Trim: "Trim whitespace around fields",
+            InsideQuotes: "Trim whitespace inside strings",
+        },
+        allowComments: "Allow comments",
+        commentCharacterPlaceholder: "Enter comment character",
+        commentCharacter: "Comment character",
+        validation: {
+            fileRequired: "Select a CSV file to import",
+            commentRequired: "Enter a comment character",
+            commentSingleCharacter: "Please enter only one character for the comment character",
+            commentConflict: "The comment character must differ from the fields delimiter and the text qualifier",
         },
     },
     documents: {
@@ -267,6 +321,7 @@ export default {
     resultModal: {
         title_import: "Database import",
         title_migration: "Database migration",
+        title_csvImport: "CSV import",
         date: "Date",
         duration: "Duration",
         status: "Status",

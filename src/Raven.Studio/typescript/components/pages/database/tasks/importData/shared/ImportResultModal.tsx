@@ -1,4 +1,4 @@
-import React, { JSX, UIEvent, useEffect, useRef } from "react";
+import React, { JSX, ReactNode, UIEvent, useEffect, useRef } from "react";
 import classNames from "classnames";
 import "./ImportResultModal.scss";
 import Alert from "react-bootstrap/Alert";
@@ -37,6 +37,7 @@ interface ImportResultRow {
 
 interface ImportResultModalProps {
     title?: string;
+    isDocumentsOnly?: boolean;
     progress: ImportProgress | null;
     error?: OperationExceptionResult | null;
     status: OperationStatus;
@@ -44,10 +45,12 @@ interface ImportResultModalProps {
     endTime: Date | null;
     onClose: () => void;
     onAbort?: () => Promise<void>;
+    footerActions?: ReactNode;
 }
 
 export default function ImportResultModal({
     title,
+    isDocumentsOnly = false,
     progress,
     error,
     status,
@@ -55,9 +58,10 @@ export default function ImportResultModal({
     endTime,
     onClose,
     onAbort,
+    footerActions,
 }: ImportResultModalProps) {
     const t = useStudioTranslation("importData");
-    const rows = buildRows(progress, t);
+    const rows = buildRows(progress, isDocumentsOnly, t);
     const duration = genUtils.formatAsTimeSpan(moment(endTime ?? undefined).diff(moment(startTime)));
 
     const { value: isDetailsVisible, setTrue: showDetails, toggle: toggleDetails } = useBoolean(false);
@@ -166,6 +170,7 @@ export default function ImportResultModal({
                 <Button variant="secondary" onClick={toggleDetails}>
                     <Icon icon="preview" /> {t("resultModal.details", { context: isDetailsVisible ? "hide" : "show" })}
                 </Button>
+                {footerActions}
             </Modal.Footer>
         </Modal>
     );
@@ -224,13 +229,25 @@ function ImportResultTableRow({ row, operationStatus }: { row: ImportResultRow; 
     );
 }
 
-function buildRows(progress: ImportProgress | null, t: StudioTranslate<"importData">): ImportResultRow[] {
+function buildRows(
+    progress: ImportProgress | null,
+    isDocumentsOnly: boolean,
+    t: StudioTranslate<"importData">
+): ImportResultRow[] {
     if (!progress) {
         return [];
     }
+    const documentsRow: ImportResultRow = {
+        name: t("resultModal.rows.documents"),
+        isNested: false,
+        counts: progress.Documents,
+    };
+    if (isDocumentsOnly) {
+        return progress.Documents ? [documentsRow] : [];
+    }
     return [
         { name: t("resultModal.rows.databaseRecord"), isNested: false, counts: progress.DatabaseRecord },
-        { name: t("resultModal.rows.documents"), isNested: false, counts: progress.Documents },
+        documentsRow,
         {
             name: t("resultModal.rows.attachments"),
             isNested: true,

@@ -81,6 +81,24 @@ export default class MockTasksService extends AutoMockService<TasksService> {
         );
     }
 
+    withImportCollectionFromCsv() {
+        this.mocks.getNextOperationId.mockResolvedValue(1234);
+
+        this.mocks.importCollectionFromCsv.mockImplementation(
+            async (
+                _db: unknown,
+                operationId: number,
+                _file: unknown,
+                _collectionName: unknown,
+                _csvConfig: unknown,
+                onUploadProgress: (percentComplete: number) => void
+            ) => {
+                onUploadProgress(100);
+                return { OperationId: operationId };
+            }
+        );
+    }
+
     withMigrateRavenDb(opts?: {
         buildInfo?: Partial<BuildInfoWithResourceNames>;
         buildInfoError?: string;

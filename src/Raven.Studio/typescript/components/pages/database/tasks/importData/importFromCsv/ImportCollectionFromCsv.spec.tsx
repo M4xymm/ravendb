@@ -1,0 +1,186 @@
+import React from "react";
+import { composeStories } from "@storybook/react-webpack5";
+import { rtlRender, waitFor } from "test/rtlTestUtils";
+import { mockServices } from "test/mocks/services/MockServices";
+import notificationCenter from "common/notifications/notificationCenter";
+import * as stories from "components/pages/database/tasks/importData/importFromCsv/stories/ImportCollectionFromCsv.stories";
+
+type Rendered = ReturnType<typeof rtlRender>;
+
+const { Default, Sharded } = composeStories(stories);
+
+const CSV_FILE = new File(["Name,Price\nChai,18"], "products.csv", { type: "text/csv" });
+
+const importCollectionFromCsv = () => jest.mocked(mockServices.tasksService.mock.importCollectionFromCsv);
+
+const DETECTED_OPTIONS_NOTE = "CSV options were detected from the file. You can change them below.";
+
+const SEMICOLON_FILE = new File(["# legacy export\nName;Title\nAndrew;'Vice President, Sales'"], "employees.csv");
+
+async function selectFile({ screen, user }: Rendered, file = CSV_FILE) {
+    await user.upload(screen.getByTestId("file-input"), file);
+    await screen.findByText(new RegExp(file.name.replace(".", "\\.")));
+}
+
+async function clickImport({ screen, user }: Rendered) {
+    await user.click(screen.getByRole("button", { name: /Import collection/ }));
+}
+
+describe("ImportCollectionFromCsv", () => {
+    let monitorOperation: jest.SpyInstance;
+
+    beforeEach(() => {
+        monitorOperation = jest
+            .spyOn(notificationCenter.instance, "monitorOperation")
+            .mockImplementation(() => $.Deferred());
+        importCollectionFromCsv().mockClear();
+    });
+
+    afterEach(() => {
+        monitorOperation.mockRestore();
+    });
+
+    it("imports the selected file with the chosen CSV options and shows the import progress", async () => {
+        const rendered = rtlRender(<Default />);
+        const { screen, user } = rendered;
+
+        await selectFile(rendered);
+
+        await user.type(screen.getByPlaceholderText("e.g. Orders"), "Products");
+        await user.click(screen.getByRole("combobox", { name: "Fields delimiter" }));
+        await user.click(screen.getByText("Semicolon"));
+        await user.click(screen.getByLabelText("Allow comments"));
+        await user.type(screen.getByRole("textbox", { name: "Comment character" }), "#");
+
+        await clickImport(rendered);
+
+        await waitFor(() => expect(importCollectionFromCsv()).toHaveBeenCalledTimes(1));
+        const [, operationId, file, collectionName, csvConfig] = importCollectionFromCsv().mock.calls[0];
+        expect(operationId).toBe(1234);
+        expect(file).toBe(CSV_FILE);
+        expect(collectionName).toBe("Products");
+        expect(csvConfig).toEqual({
+            Delimiter: ";",
+            Quote: '"',
+            TrimOptions: "None",
+            AllowComments: true,
+            Comment: "#",
+        });
+        expect(await screen.findByText("CSV import")).toBeInTheDocument();
+    });
+
+    it.each([
+        ["the imported collection", CSV_FILE, "Go to Products", "collection=Products"],
+        [
+            "all documents when the file sets the collection per row",
+            new File(["@id,@metadata.@collection,Name\nregions/1,Regions,Eastern"], "regions.csv"),
+            "Go to documents",
+            "documents?",
+        ],
+    ])("links to %s after the import completes", async (_, file, linkName, expectedHref) => {
+        resolveImportWithReadCount(3);
+        const rendered = rtlRender(<Default />);
+
+        await selectFile(rendered, file);
+        await clickImport(rendered);
+
+        const link = await rendered.screen.findByRole("button", { name: linkName });
+        expect(link).toHaveAttribute("href", expect.stringContaining(expectedHref));
+    });
+
+    it("does not link to the documents when nothing was imported", async () => {
+        resolveImportWithReadCount(0);
+        const rendered = rtlRender(<Default />);
+
+        await selectFile(rendered);
+        await clickImport(rendered);
+
+        expect(await rendered.screen.findByText("Completed")).toBeInTheDocument();
+        expect(rendered.screen.queryByRole("button", { name: /Go to/ })).not.toBeInTheDocument();
+    });
+
+    function resolveImportWithReadCount(readCount: number) {
+        monitorOperation.mockImplementation(() =>
+            $.Deferred().resolve({
+                Messages: ["[10:00:00 INFO] Import collection: Products"],
+                Documents: {
+                    Processed: true,
+                    Skipped: false,
+                    ReadCount: readCount,
+                    ErroredCount: 0,
+                    SizeInBytes: 0,
+                    SkippedCount: 0,
+                    LastEtag: 0,
+                    Attachments: null,
+                },
+            })
+        );
+    }
+
+    it("fills the CSV options detected from the selected file", async () => {
+        const rendered = rtlRender(<Default />);
+        const { screen } = rendered;
+
+        await selectFile(rendered, SEMICOLON_FILE);
+
+        expect(await screen.findByText(DETECTED_OPTIONS_NOTE)).toBeInTheDocument();
+        expect(screen.getByText("Semicolon")).toBeInTheDocument();
+        expect(screen.getByText("Single quote")).toBeInTheDocument();
+        expect(screen.getByLabelText("Allow comments")).toBeChecked();
+        expect(screen.getByRole("textbox", { name: "Comment character" })).toHaveValue("#");
+    });
+
+    it("keeps the CSV options the user already changed", async () => {
+        const rendered = rtlRender(<Default />);
+        const { screen, user } = rendered;
+
+        await user.click(screen.getByRole("combobox", { name: "Fields delimiter" }));
+        await user.click(screen.getByText("Tab"));
+        await selectFile(rendered, SEMICOLON_FILE);
+
+        expect(screen.getByText("Tab")).toBeInTheDocument();
+        expect(screen.queryByText(DETECTED_OPTIONS_NOTE)).not.toBeInTheDocument();
+    });
+
+    it("does not import with a comment character equal to the delimiter", async () => {
+        const rendered = rtlRender(<Default />);
+        const { screen, user } = rendered;
+
+        await selectFile(rendered);
+        await user.click(screen.getByLabelText("Allow comments"));
+        await user.type(screen.getByRole("textbox", { name: "Comment character" }), ",");
+        await clickImport(rendered);
+
+        expect(
+            await screen.findByText(
+                "The comment character must differ from the fields delimiter and the text qualifier"
+            )
+        ).toBeInTheDocument();
+        expect(importCollectionFromCsv()).not.toHaveBeenCalled();
+    });
+
+    it("does not import without a file or with a comment character longer than one character", async () => {
+        const rendered = rtlRender(<Default />);
+        const { screen, user } = rendered;
+
+        await clickImport(rendered);
+        expect(await screen.findByText("Select a CSV file to import")).toBeInTheDocument();
+
+        await selectFile(rendered);
+        await user.click(screen.getByLabelText("Allow comments"));
+        await user.type(screen.getByRole("textbox", { name: "Comment character" }), "##");
+        await clickImport(rendered);
+
+        expect(
+            await screen.findByText("Please enter only one character for the comment character")
+        ).toBeInTheDocument();
+        expect(importCollectionFromCsv()).not.toHaveBeenCalled();
+    });
+
+    it("shows that the import is not available for a sharded database", () => {
+        const { screen } = rtlRender(<Sharded />);
+
+        expect(screen.getByText(/is not available for/)).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: /Import collection/ })).not.toBeInTheDocument();
+    });
+});

@@ -2,6 +2,8 @@ import React from "react";
 import { Meta, StoryObj } from "@storybook/react-webpack5";
 import { withBootstrap5, withStorybookContexts } from "test/storybookTestUtils";
 import ImportResultModal from "../ImportResultModal";
+import ImportedDocumentsLink from "components/pages/database/tasks/importData/importFromCsv/ImportedDocumentsLink";
+import { mockStore } from "test/mocks/store/MockStore";
 
 type SmugglerResult = Raven.Client.Documents.Smuggler.SmugglerResult;
 type Counts = Raven.Client.Documents.Smuggler.SmugglerProgressBase.Counts;
@@ -129,6 +131,33 @@ export const Completed: StoryObj = {
             "Completed",
             endTime
         ),
+};
+
+export const CsvImportCompleted: StoryObj = {
+    render: () => {
+        mockStore.databases.withActiveDatabase_NonSharded_SingleNode();
+        return (
+            <ImportResultModal
+                title="CSV import"
+                isDocumentsOnly
+                progress={smugglerResult({ Documents: withAttachments(processed(1_059), pending()) })}
+                status="Completed"
+                startTime={startTime}
+                endTime={endTime}
+                onClose={() => {
+                    /* noop in stories */
+                }}
+                footerActions={
+                    <ImportedDocumentsLink
+                        collection="NorthwindOrdersImportedFromTheLegacyErpSystemIncludingAllHistoricalRecordsSince2015"
+                        onClick={() => {
+                            /* noop in stories */
+                        }}
+                    />
+                }
+            />
+        );
+    },
 };
 
 export const Failed: StoryObj = {
