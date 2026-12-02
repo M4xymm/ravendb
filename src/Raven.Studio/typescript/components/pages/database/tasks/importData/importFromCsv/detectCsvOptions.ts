@@ -1,7 +1,9 @@
 import { escapeRegExp } from "lodash";
 import {
     DELIMITER_OPTIONS,
+    isCommentLine,
     QUOTE_OPTIONS,
+    splitNonEmptyLines,
 } from "components/pages/database/tasks/importData/importFromCsv/importFromCsvUtils";
 
 export interface DetectedCsvOptions {
@@ -15,7 +17,7 @@ const MAX_ANALYZED_LINES = 20;
 const MIN_DELIMITER_CONSISTENCY = 0.5;
 
 export function detectCsvOptions(sample: string): DetectedCsvOptions {
-    const allLines = sample.split(/\r?\n/).filter((line) => line.trim() !== "");
+    const allLines = splitNonEmptyLines(sample);
     const commentCharacter = detectCommentCharacter(allLines.slice(0, MAX_ANALYZED_LINES));
     const lines = allLines
         .filter((line) => !commentCharacter || !isCommentLine(line, commentCharacter))
@@ -49,10 +51,6 @@ function detectCommentCharacter(lines: string[]): string | null {
         countOutsideQuotes(lines[0], delimiter, quote) === countOutsideQuotes(otherLines[0], delimiter, quote);
 
     return isShapedLikeHeader ? null : candidate;
-}
-
-function isCommentLine(line: string, commentCharacter: string): boolean {
-    return line.trimStart().startsWith(commentCharacter);
 }
 
 function detectQuote(lines: string[]): string {

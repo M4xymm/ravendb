@@ -20,7 +20,7 @@ import { SOURCE_AND_DESTINATION_SECTION } from "components/pages/database/tasks/
 
 export default function SourceAndDestinationSection() {
     const t = useStudioTranslation("importData");
-    const { control, setValue, getValues, getFieldState } = useFormContext<ImportFromCsvFormData>();
+    const { control, resetField, getValues, getFieldState } = useFormContext<ImportFromCsvFormData>();
     const csvOptionsFormState = useFormState({ control, name: "csvOptions" });
     const {
         field: fileField,
@@ -62,14 +62,17 @@ export default function SourceAndDestinationSection() {
             detected.isAllowComments !== current.isAllowComments ||
             (detected.isAllowComments && detected.commentCharacter !== current.commentCharacter);
 
-        setValue("csvOptions", { ...current, ...detected }, { shouldValidate: true });
+        resetField("csvOptions.delimiter", { defaultValue: detected.delimiter });
+        resetField("csvOptions.quote", { defaultValue: detected.quote });
+        resetField("csvOptions.isAllowComments", { defaultValue: detected.isAllowComments });
+        resetField("csvOptions.commentCharacter", { defaultValue: detected.commentCharacter });
         setHasDetectedOptions(isChanged);
     };
 
     return (
         <ImportSection<ImportFromCsvFormData>
             id={SOURCE_AND_DESTINATION_SECTION.id}
-            title={t("csv.sourceAndDestinationTitle")}
+            title={t(SOURCE_AND_DESTINATION_SECTION.label)}
             errorPaths={["source"]}
         >
             <Card className="p-3">

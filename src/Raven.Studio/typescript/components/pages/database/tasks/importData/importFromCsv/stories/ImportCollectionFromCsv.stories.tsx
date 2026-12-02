@@ -1,15 +1,23 @@
 import React from "react";
 import { Meta, StoryObj } from "@storybook/react-webpack5";
 import { userEvent } from "storybook/test";
-import { withBootstrap5, withForceRerender, withStorybookContexts } from "test/storybookTestUtils";
+import {
+    databaseArgType,
+    DatabaseType,
+    withBootstrap5,
+    withForceRerender,
+    withStorybookContexts,
+} from "test/storybookTestUtils";
 import { mockStore } from "test/mocks/store/MockStore";
 import { mockServices } from "test/mocks/services/MockServices";
+import assertUnreachable from "components/utils/assertUnreachable";
 import ImportCollectionFromCsv from "components/pages/database/tasks/importData/importFromCsv/ImportCollectionFromCsv";
 
 interface ImportCollectionFromCsvStoryArgs {
-    isSharded: boolean;
+    databaseType: DatabaseType;
     hasLongValues: boolean;
     hasValidationErrors: boolean;
+    hasDetectedOptions: boolean;
 }
 
 const LONG_FILE_NAME =
@@ -17,13 +25,26 @@ const LONG_FILE_NAME =
 
 const LONG_COLLECTION_NAME = "NorthwindOrdersImportedFromTheLegacyErpSystemIncludingAllHistoricalRecordsSince2015";
 
-function init({ isSharded }: ImportCollectionFromCsvStoryArgs) {
+const SEMICOLON_FILE_CONTENT = "# legacy export\nName;Title\nAndrew;'Vice President, Sales'";
+
+function init({ databaseType }: ImportCollectionFromCsvStoryArgs) {
     const { accessManager, databases } = mockStore;
     const { tasksService } = mockServices;
 
-    const db = isSharded
-        ? databases.withActiveDatabase_Sharded()
-        : databases.withActiveDatabase_NonSharded_SingleNode();
+    let db;
+    switch (databaseType) {
+        case "sharded":
+            db = databases.withActiveDatabase_Sharded();
+            break;
+        case "cluster":
+            db = databases.withActiveDatabase_NonSharded_Cluster();
+            break;
+        case "singleNode":
+            db = databases.withActiveDatabase_NonSharded_SingleNode();
+            break;
+        default:
+            assertUnreachable(databaseType);
+    }
 
     accessManager.with_databaseAccess({ [db.name]: "DatabaseReadWrite" });
     tasksService.withImportCollectionFromCsv();
@@ -32,10 +53,14 @@ function init({ isSharded }: ImportCollectionFromCsvStoryArgs) {
 export default {
     title: "Pages/Tasks/Import Data/Import From CSV",
     decorators: [withStorybookContexts, withBootstrap5, withForceRerender],
+    argTypes: {
+        databaseType: databaseArgType,
+    },
     args: {
-        isSharded: false,
+        databaseType: "singleNode",
         hasLongValues: false,
         hasValidationErrors: false,
+        hasDetectedOptions: false,
     },
     render: (args) => {
         init(args);
@@ -54,6 +79,12 @@ export default {
             );
             await userEvent.type(canvas.getByPlaceholderText("e.g. Orders"), LONG_COLLECTION_NAME);
         }
+        if (args.hasDetectedOptions) {
+            await userEvent.upload(
+                canvas.getByTestId("file-input"),
+                new File([SEMICOLON_FILE_CONTENT], "employees.csv", { type: "text/csv" })
+            );
+        }
     },
 } satisfies Meta<ImportCollectionFromCsvStoryArgs>;
 
@@ -64,7 +95,7 @@ export const Default: Story = {
 };
 
 export const Sharded: Story = {
-    args: { isSharded: true },
+    args: { databaseType: "sharded" },
 };
 
 export const LongValues: Story = {
@@ -73,4 +104,8 @@ export const LongValues: Story = {
 
 export const ValidationErrors: Story = {
     args: { hasValidationErrors: true },
+};
+
+export const DetectedOptions: Story = {
+    args: { hasDetectedOptions: true },
 };

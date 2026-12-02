@@ -32,8 +32,7 @@ class importFromCsvCommand extends commandBase {
         const t = i18nModule.createTranslator("importData");
 
         return this.post(url, formData, this.db, commandBase.getOptionsForImport(isUploading, uploadStatus), 0)
-            .fail((response: JQueryXHR) => this.reportError(t("csv.uploadFailed"), response.responseText, response.statusText))
-            .done(() => this.reportSuccess(t("csv.importSucceeded")))
+            .fail((response: JQueryXHR) => this.reportError(t("csv.uploadFailed"), response.responseText, response.statusText));
     }
 }
 

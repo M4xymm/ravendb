@@ -157,22 +157,20 @@ export default {
         shardedNotAvailable:
             "Import documents from a CSV file into a collection is not available for <icon></icon> sharded databases",
         importButton: "Import collection",
-        sourceAndDestinationTitle: "Define source and destination",
         selectFile: "Select file",
         detectedOptions: "CSV options were detected from the file. You can change them below.",
         goToCollection: "Go to {{collection}}",
         goToDocuments: "Go to documents",
         uploadFailed: "Failed to upload data",
-        importSucceeded: "CSV file was imported successfully.",
         fileInfo: {
             headersRequired: "CSV file must contain headers.",
             columnsAsProperties: "Each column will be treated as a property.",
         },
-        collection: "Import to Collection",
+        collection: "Import to collection",
         collectionPlaceholder: "e.g. Orders",
         collectionInfo: {
             fromColumn:
-                "The Collection name will be derived from the CSV file column <strong>@metadata.@collection</strong> - if it exists.",
+                "The collection name will be derived from the CSV file column <strong>@metadata.@collection</strong> - if it exists.",
             fromInput: "Else, you can enter a collection name here.",
             fromFileName: "If not specified, then the collection name will be derived from the CSV file name.",
         },
@@ -183,7 +181,7 @@ export default {
             tab: "Tab",
             space: "Space",
         },
-        textQualifier: "Text Qualifier",
+        textQualifier: "Text qualifier",
         quotes: {
             double: "Double quote",
             single: "Single quote",

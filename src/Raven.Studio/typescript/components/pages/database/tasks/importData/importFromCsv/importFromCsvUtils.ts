@@ -66,10 +66,18 @@ export function readCsvSample(file: File): Promise<string> {
     });
 }
 
+export function splitNonEmptyLines(sample: string): string[] {
+    return sample.split(/\r?\n/).filter((line) => line.trim() !== "");
+}
+
+export function isCommentLine(line: string, commentCharacter: string): boolean {
+    return line.trimStart().startsWith(commentCharacter);
+}
+
 export function hasCollectionColumn(sample: string, commentCharacter: string | null): boolean {
-    const header = sample
-        .split(/\r?\n/)
-        .find((line) => line.trim() !== "" && !(commentCharacter && line.trimStart().startsWith(commentCharacter)));
+    const header = splitNonEmptyLines(sample).find(
+        (line) => !commentCharacter || !isCommentLine(line, commentCharacter)
+    );
     return header?.includes("@metadata.@collection") ?? false;
 }
 

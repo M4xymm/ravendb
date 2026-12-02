@@ -40,7 +40,7 @@ describe("ImportCollectionFromCsv", () => {
         monitorOperation.mockRestore();
     });
 
-    it("imports the selected file with the chosen CSV options and shows the import progress", async () => {
+    it("imports the selected file with the chosen CSV options and opens the result modal", async () => {
         const rendered = rtlRender(<Default />);
         const { screen, user } = rendered;
 
@@ -140,6 +140,51 @@ describe("ImportCollectionFromCsv", () => {
 
         expect(screen.getByText("Tab")).toBeInTheDocument();
         expect(screen.queryByText(DETECTED_OPTIONS_NOTE)).not.toBeInTheDocument();
+    });
+
+    it("keeps the delimiter the user changed back after detection when the same file is picked again", async () => {
+        const rendered = rtlRender(<Default />);
+        const { screen, user } = rendered;
+
+        await selectFile(rendered, SEMICOLON_FILE);
+        await screen.findByText(DETECTED_OPTIONS_NOTE);
+        await user.click(screen.getByRole("combobox", { name: "Fields delimiter" }));
+        await user.click(screen.getByText("Comma"));
+        await user.upload(screen.getByTestId("file-input"), SEMICOLON_FILE);
+        await clickImport(rendered);
+
+        await waitFor(() => expect(importCollectionFromCsv()).toHaveBeenCalledTimes(1));
+        const [, , , , csvConfig] = importCollectionFromCsv().mock.calls[0];
+        expect(csvConfig.Delimiter).toBe(",");
+    });
+
+    it("keeps comments turned off by the user after detection when the same file is picked again", async () => {
+        const rendered = rtlRender(<Default />);
+        const { screen, user } = rendered;
+
+        await selectFile(rendered, SEMICOLON_FILE);
+        await screen.findByText(DETECTED_OPTIONS_NOTE);
+        await user.click(screen.getByLabelText("Allow comments"));
+        await user.upload(screen.getByTestId("file-input"), SEMICOLON_FILE);
+        await clickImport(rendered);
+
+        await waitFor(() => expect(importCollectionFromCsv()).toHaveBeenCalledTimes(1));
+        const [, , , , csvConfig] = importCollectionFromCsv().mock.calls[0];
+        expect(csvConfig.AllowComments).toBe(false);
+    });
+
+    it("detects the CSV options again when another file is picked without changing them", async () => {
+        const rendered = rtlRender(<Default />);
+        const { screen } = rendered;
+
+        await selectFile(rendered, SEMICOLON_FILE);
+        await screen.findByText(DETECTED_OPTIONS_NOTE);
+        await selectFile(rendered);
+        await clickImport(rendered);
+
+        await waitFor(() => expect(importCollectionFromCsv()).toHaveBeenCalledTimes(1));
+        const [, , , , csvConfig] = importCollectionFromCsv().mock.calls[0];
+        expect(csvConfig).toMatchObject({ Delimiter: ",", Quote: '"', AllowComments: false });
     });
 
     it("does not import with a comment character equal to the delimiter", async () => {

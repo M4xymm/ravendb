@@ -1,9 +1,8 @@
 import React from "react";
 import { Meta, StoryObj } from "@storybook/react-webpack5";
 import { withBootstrap5, withStorybookContexts } from "test/storybookTestUtils";
+import Button from "react-bootstrap/Button";
 import ImportResultModal from "../ImportResultModal";
-import ImportedDocumentsLink from "components/pages/database/tasks/importData/importFromCsv/ImportedDocumentsLink";
-import { mockStore } from "test/mocks/store/MockStore";
 
 type SmugglerResult = Raven.Client.Documents.Smuggler.SmugglerResult;
 type Counts = Raven.Client.Documents.Smuggler.SmugglerProgressBase.Counts;
@@ -133,31 +132,28 @@ export const Completed: StoryObj = {
         ),
 };
 
-export const CsvImportCompleted: StoryObj = {
-    render: () => {
-        mockStore.databases.withActiveDatabase_NonSharded_SingleNode();
-        return (
-            <ImportResultModal
-                title="CSV import"
-                isDocumentsOnly
-                progress={smugglerResult({ Documents: withAttachments(processed(1_059), pending()) })}
-                status="Completed"
-                startTime={startTime}
-                endTime={endTime}
-                onClose={() => {
-                    /* noop in stories */
-                }}
-                footerActions={
-                    <ImportedDocumentsLink
-                        collection="NorthwindOrdersImportedFromTheLegacyErpSystemIncludingAllHistoricalRecordsSince2015"
-                        onClick={() => {
-                            /* noop in stories */
-                        }}
-                    />
-                }
-            />
-        );
-    },
+const LONG_FOOTER_ACTION_LABEL =
+    "Go to NorthwindOrdersImportedFromTheLegacyErpSystemIncludingAllHistoricalRecordsSince2015";
+
+export const DocumentsOnlyWithFooterAction: StoryObj = {
+    render: () => (
+        <ImportResultModal
+            title="CSV import"
+            isDocumentsOnly
+            progress={smugglerResult({ Documents: withAttachments(processed(1_059), pending()) })}
+            status="Completed"
+            startTime={startTime}
+            endTime={endTime}
+            onClose={() => {
+                /* noop in stories */
+            }}
+            footerActions={
+                <Button variant="primary" className="rounded-pill text-truncate" title={LONG_FOOTER_ACTION_LABEL}>
+                    {LONG_FOOTER_ACTION_LABEL}
+                </Button>
+            }
+        />
+    ),
 };
 
 export const Failed: StoryObj = {
