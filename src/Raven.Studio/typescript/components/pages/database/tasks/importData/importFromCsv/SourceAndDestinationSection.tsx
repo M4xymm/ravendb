@@ -78,7 +78,7 @@ export default function SourceAndDestinationSection() {
             title={t(SOURCE_AND_DESTINATION_SECTION.label)}
             errorPaths={["source"]}
         >
-            <Card className="p-3">
+            <Card className="p-4">
                 <FormGroup>
                     <FieldLabel
                         tooltip={

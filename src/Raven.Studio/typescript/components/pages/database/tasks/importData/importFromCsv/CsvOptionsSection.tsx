@@ -38,7 +38,7 @@ export default function CsvOptionsSection() {
             title={t(CSV_OPTIONS_SECTION.label)}
             errorPaths={["csvOptions"]}
         >
-            <Card className="p-3">
+            <Card className="p-4">
                 <FormGroup>
                     <FormLabel>{t("csv.fieldsDelimiter")}</FormLabel>
                     <FormSelect
