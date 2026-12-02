@@ -15,6 +15,8 @@ import {
 
 type CsvTrimOptions = Raven.Server.Smuggler.Documents.CsvTrimOptions;
 
+const REVALIDATE_COMMENT_CHARACTER = { deps: "csvOptions.commentCharacter" } as const;
+
 export default function CsvOptionsSection() {
     const t = useStudioTranslation("importData");
     const { control, trigger } = useFormContext<ImportFromCsvFormData>();
@@ -42,6 +44,7 @@ export default function CsvOptionsSection() {
                     <FormSelect
                         control={control}
                         name="csvOptions.delimiter"
+                        rules={REVALIDATE_COMMENT_CHARACTER}
                         aria-label={t("csv.fieldsDelimiter")}
                         options={delimiterOptions}
                         isSearchable={false}
@@ -52,6 +55,7 @@ export default function CsvOptionsSection() {
                     <FormSelect
                         control={control}
                         name="csvOptions.quote"
+                        rules={REVALIDATE_COMMENT_CHARACTER}
                         aria-label={t("csv.textQualifier")}
                         options={quoteOptions}
                         isSearchable={false}

@@ -159,6 +159,21 @@ describe("ImportCollectionFromCsv", () => {
         expect(importCollectionFromCsv()).not.toHaveBeenCalled();
     });
 
+    it("shows the comment character conflict as soon as the delimiter changes to match it", async () => {
+        const { screen, user } = rtlRender(<Default />);
+
+        await user.click(screen.getByLabelText("Allow comments"));
+        await user.type(screen.getByRole("textbox", { name: "Comment character" }), ";");
+        await user.click(screen.getByRole("combobox", { name: "Fields delimiter" }));
+        await user.click(screen.getByText("Semicolon"));
+
+        expect(
+            await screen.findByText(
+                "The comment character must differ from the fields delimiter and the text qualifier"
+            )
+        ).toBeInTheDocument();
+    });
+
     it("does not import without a file or with a comment character longer than one character", async () => {
         const rendered = rtlRender(<Default />);
         const { screen, user } = rendered;
