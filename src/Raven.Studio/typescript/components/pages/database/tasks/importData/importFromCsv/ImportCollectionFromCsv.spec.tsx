@@ -88,6 +88,16 @@ describe("ImportCollectionFromCsv", () => {
         expect(link).toHaveAttribute("href", expect.stringContaining(expectedHref));
     });
 
+    it("shows the import as failed when the upload fails", async () => {
+        importCollectionFromCsv().mockRejectedValueOnce(new Error("Upload failed"));
+        const rendered = rtlRender(<Default />);
+
+        await selectFile(rendered);
+        await clickImport(rendered);
+
+        expect(await rendered.screen.findByText("Failed")).toBeInTheDocument();
+    });
+
     it("does not link to the documents when nothing was imported", async () => {
         resolveImportWithReadCount(0);
         const rendered = rtlRender(<Default />);
@@ -130,7 +140,7 @@ describe("ImportCollectionFromCsv", () => {
         expect(screen.getByRole("textbox", { name: "Comment character" })).toHaveValue("#");
     });
 
-    it("keeps the CSV options the user already changed", async () => {
+    it("keeps the CSV option the user already changed and detects the others", async () => {
         const rendered = rtlRender(<Default />);
         const { screen, user } = rendered;
 
@@ -138,8 +148,51 @@ describe("ImportCollectionFromCsv", () => {
         await user.click(screen.getByText("Tab"));
         await selectFile(rendered, SEMICOLON_FILE);
 
+        expect(await screen.findByText(DETECTED_OPTIONS_NOTE)).toBeInTheDocument();
         expect(screen.getByText("Tab")).toBeInTheDocument();
-        expect(screen.queryByText(DETECTED_OPTIONS_NOTE)).not.toBeInTheDocument();
+        expect(screen.getByText("Single quote")).toBeInTheDocument();
+    });
+
+    it("detects the delimiter of another file when the user changed only the whitespace option", async () => {
+        const rendered = rtlRender(<Default />);
+        const { screen, user } = rendered;
+
+        await selectFile(rendered, SEMICOLON_FILE);
+        await screen.findByText(DETECTED_OPTIONS_NOTE);
+        await user.click(screen.getByRole("combobox", { name: "Whitespace" }));
+        await user.click(screen.getByText("Trim whitespace around fields"));
+        await selectFile(rendered);
+        await clickImport(rendered);
+
+        await waitFor(() => expect(importCollectionFromCsv()).toHaveBeenCalledTimes(1));
+        const [, , , , csvConfig] = importCollectionFromCsv().mock.calls[0];
+        expect(csvConfig).toMatchObject({ Delimiter: ",", TrimOptions: "Trim" });
+    });
+
+    it("still shows the detected options note when the same file is picked again", async () => {
+        const rendered = rtlRender(<Default />);
+        const { screen, user } = rendered;
+
+        await selectFile(rendered, SEMICOLON_FILE);
+        await screen.findByText(DETECTED_OPTIONS_NOTE);
+        await user.upload(screen.getByTestId("file-input"), SEMICOLON_FILE);
+
+        expect(await screen.findByText(DETECTED_OPTIONS_NOTE)).toBeInTheDocument();
+    });
+
+    it("shows the comment character conflict when the detected delimiter matches it", async () => {
+        const rendered = rtlRender(<Default />);
+        const { screen, user } = rendered;
+
+        await user.click(screen.getByLabelText("Allow comments"));
+        await user.type(screen.getByRole("textbox", { name: "Comment character" }), ";");
+        await selectFile(rendered, SEMICOLON_FILE);
+
+        expect(
+            await screen.findByText(
+                "The comment character must differ from the fields delimiter and the text qualifier"
+            )
+        ).toBeInTheDocument();
     });
 
     it("keeps the delimiter the user changed back after detection when the same file is picked again", async () => {
@@ -231,9 +284,7 @@ describe("ImportCollectionFromCsv", () => {
         await user.type(screen.getByRole("textbox", { name: "Comment character" }), "##");
         await clickImport(rendered);
 
-        expect(
-            await screen.findByText("Please enter only one character for the comment character")
-        ).toBeInTheDocument();
+        expect(await screen.findByText("Enter only one comment character")).toBeInTheDocument();
         expect(importCollectionFromCsv()).not.toHaveBeenCalled();
     });
 

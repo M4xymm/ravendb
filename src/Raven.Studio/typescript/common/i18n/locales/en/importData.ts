@@ -45,6 +45,7 @@ export default {
     toggleAll_select: "Select all",
     toggleAll_deselect: "Deselect all",
     close: "Close",
+    nextTaskIdError: "Could not get next task id.",
     migrate: {
         title: "Migrate data from another RavenDB Server",
         shardedNotAvailable:
@@ -95,7 +96,6 @@ export default {
         uploadInProgressMessage: "Please wait until uploading is complete.",
         ok: "OK",
         invalidOptions: "Invalid import options",
-        nextTaskIdError: "Could not get next task id.",
         commandModal: {
             title: "Import command",
             description: "Select your shell and copy the command to import the database dump.",
@@ -198,7 +198,7 @@ export default {
         validation: {
             fileRequired: "Select a CSV file to import",
             commentRequired: "Enter a comment character",
-            commentSingleCharacter: "Please enter only one character for the comment character",
+            commentSingleCharacter: "Enter only one comment character",
             commentConflict: "The comment character must differ from the fields delimiter and the text qualifier",
         },
     },

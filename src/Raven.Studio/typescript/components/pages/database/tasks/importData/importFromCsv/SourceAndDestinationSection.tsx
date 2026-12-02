@@ -7,6 +7,7 @@ import useBoolean from "components/hooks/useBoolean";
 import { detectCsvOptions } from "components/pages/database/tasks/importData/importFromCsv/detectCsvOptions";
 import {
     CSV_FILE_EXTENSIONS,
+    DEFAULT_IMPORT_FROM_CSV_FORM_DATA,
     readCsvSample,
 } from "components/pages/database/tasks/importData/importFromCsv/importFromCsvUtils";
 import FieldLabel from "components/common/FieldLabel";
@@ -18,9 +19,13 @@ import ImportSection from "components/pages/database/tasks/importData/shared/Imp
 import { ImportFromCsvFormData } from "components/pages/database/tasks/importData/importFromCsv/importFromCsvValidation";
 import { SOURCE_AND_DESTINATION_SECTION } from "components/pages/database/tasks/importData/importFromCsv/importFromCsvNav";
 
+const DETECTED_CSV_OPTIONS = ["delimiter", "quote", "isAllowComments", "commentCharacter"] as const;
+
+type DetectedCsvOptions = Pick<ImportFromCsvFormData["csvOptions"], (typeof DETECTED_CSV_OPTIONS)[number]>;
+
 export default function SourceAndDestinationSection() {
     const t = useStudioTranslation("importData");
-    const { control, resetField, getValues, getFieldState } = useFormContext<ImportFromCsvFormData>();
+    const { control, resetField, getValues, getFieldState, trigger } = useFormContext<ImportFromCsvFormData>();
     const csvOptionsFormState = useFormState({ control, name: "csvOptions" });
     const {
         field: fileField,
@@ -28,13 +33,12 @@ export default function SourceAndDestinationSection() {
         formState: { isSubmitting },
     } = useController({ control, name: "source.file" });
     const { value: hasDetectedOptions, setValue: setHasDetectedOptions } = useBoolean(false);
-    const hasEditedCsvOptions = () => getFieldState("csvOptions", csvOptionsFormState).isDirty;
 
     const handleFilesChange = async (files: File[]) => {
         const file = files[0] ?? null;
         fileField.onChange(file);
         setHasDetectedOptions(false);
-        if (!file || hasEditedCsvOptions()) {
+        if (!file) {
             return;
         }
 
@@ -44,29 +48,28 @@ export default function SourceAndDestinationSection() {
         } catch {
             return;
         }
-        if (getValues("source.file") !== file || hasEditedCsvOptions()) {
+        if (getValues("source.file") !== file) {
             return;
         }
 
-        const current = getValues("csvOptions");
         const { delimiter, quote, commentCharacter } = detectCsvOptions(sample);
-        const detected = {
+        const detected: DetectedCsvOptions = {
             delimiter,
             quote,
             isAllowComments: !!commentCharacter,
             commentCharacter: commentCharacter ?? "",
         };
-        const isChanged =
-            detected.delimiter !== current.delimiter ||
-            detected.quote !== current.quote ||
-            detected.isAllowComments !== current.isAllowComments ||
-            (detected.isAllowComments && detected.commentCharacter !== current.commentCharacter);
+        const uneditedOptions = DETECTED_CSV_OPTIONS.filter(
+            (option) => !getFieldState(`csvOptions.${option}`, csvOptionsFormState).isDirty
+        );
 
-        resetField("csvOptions.delimiter", { defaultValue: detected.delimiter });
-        resetField("csvOptions.quote", { defaultValue: detected.quote });
-        resetField("csvOptions.isAllowComments", { defaultValue: detected.isAllowComments });
-        resetField("csvOptions.commentCharacter", { defaultValue: detected.commentCharacter });
-        setHasDetectedOptions(isChanged);
+        uneditedOptions.forEach((option) => resetField(`csvOptions.${option}`, { defaultValue: detected[option] }));
+        if (!uneditedOptions.includes("commentCharacter")) {
+            await trigger("csvOptions.commentCharacter");
+        }
+        setHasDetectedOptions(
+            uneditedOptions.some((option) => detected[option] !== DEFAULT_IMPORT_FROM_CSV_FORM_DATA.csvOptions[option])
+        );
     };
 
     return (

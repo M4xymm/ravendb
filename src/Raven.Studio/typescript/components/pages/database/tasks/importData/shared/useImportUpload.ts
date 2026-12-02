@@ -46,11 +46,7 @@ export function useImportUpload() {
         try {
             operationId = await tasksService.getNextOperationId(databaseName);
         } catch (error) {
-            messagePublisher.reportError(
-                t("importFile.nextTaskIdError"),
-                error?.responseText ?? String(error),
-                error?.statusText
-            );
+            messagePublisher.reportError(t("nextTaskIdError"), error?.responseText ?? String(error), error?.statusText);
             return;
         }
 
