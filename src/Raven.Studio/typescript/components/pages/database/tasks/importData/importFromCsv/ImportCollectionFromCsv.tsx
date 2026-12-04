@@ -90,7 +90,6 @@ function ImportCollectionFromCsvForm() {
                 title={t("csv.title")}
                 icon="import-database"
                 backUrl={forCurrentDatabase.importDataOptionsUrl()}
-                navItems={SECTION_NAV}
                 scroll={scroll}
                 actions={
                     <Button
